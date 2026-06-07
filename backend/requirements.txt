@@ -1,0 +1,8 @@
+flask
+flask-cors
+praw
+transformers
+torch
+pymongo
+python-dotenv
+requests
