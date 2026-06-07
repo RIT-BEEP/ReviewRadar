@@ -1,18 +1,10 @@
 from flask import Flask, jsonify, request
 from flask_cors import CORS
-from pymongo import MongoClient
-from dotenv import load_dotenv
-import os
 from transformers import pipeline
-
-load_dotenv()
+import os
 
 app = Flask(__name__)
-CORS(app, origins=["http://localhost:3001", "http://localhost:3000"])
-
-client = MongoClient(os.getenv("MONGO_URI"))
-db = client[os.getenv("MONGO_DB_NAME")]
-reviews_collection = db["reviews"]
+CORS(app, origins=["*"])
 
 print("Loading AI model... please wait")
 emotion_classifier = pipeline(
@@ -104,11 +96,6 @@ def analyze():
         "reviews": results
     })
 
-@app.route('/api/products', methods=['GET'])
-def get_products():
-    products = list(set(r['product'] for r in SAMPLE_REVIEWS))
-    return jsonify({"products": products})
-
 @app.route('/api/analyze-bulk', methods=['POST'])
 def analyze_bulk():
     data = request.json
@@ -198,4 +185,5 @@ def fake_detector():
     })
 
 if __name__ == '__main__':
-    app.run(debug=False, host='0.0.0.0', port=int(os.environ.get('PORT', 5000)))
+    port = int(os.environ.get('PORT', 5000))
+    app.run(debug=False, host='0.0.0.0', port=port)
