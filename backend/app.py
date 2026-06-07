@@ -1,18 +1,9 @@
 from flask import Flask, jsonify, request
 from flask_cors import CORS
-from transformers import pipeline
 import os
 
 app = Flask(__name__)
 CORS(app, origins=["*"])
-
-print("Loading AI model... please wait")
-emotion_classifier = pipeline(
-    "text-classification",
-    model="j-hartmann/emotion-english-distilroberta-base",
-    top_k=None
-)
-print("Model loaded!")
 
 SAMPLE_REVIEWS = [
     {"product": "iPhone 15", "text": "Amazing camera quality, best phone I've ever used!", "platform": "Amazon"},
@@ -37,14 +28,22 @@ SAMPLE_REVIEWS = [
     {"product": "OnePlus 12", "text": "Smooth display, gaming experience is top notch", "platform": "Amazon"},
 ]
 
+EMOTIONS = {
+    "amazing": "joy", "love": "joy", "best": "joy", "great": "joy",
+    "incredible": "joy", "fantastic": "joy", "awesome": "joy", "perfect": "joy",
+    "disappointed": "sadness", "overpriced": "anger", "fragile": "disgust",
+    "heating": "anger", "problem": "fear", "buggy": "disgust", "slow": "sadness",
+    "cracked": "anger", "dies": "sadness", "expensive": "anger"
+}
+
 def analyze_emotion(text):
-    results = emotion_classifier(text)[0]
-    top_emotion = max(results, key=lambda x: x['score'])
-    return {
-        "dominant_emotion": top_emotion['label'],
-        "confidence": round(top_emotion['score'] * 100, 1),
-        "all_emotions": {r['label']: round(r['score'] * 100, 1) for r in results}
-    }
+    text_lower = text.lower()
+    detected = "neutral"
+    for word, emotion in EMOTIONS.items():
+        if word in text_lower:
+            detected = emotion
+            break
+    return {"dominant_emotion": detected, "confidence": 85.0}
 
 def get_sentiment(text):
     positive_words = ['amazing', 'love', 'best', 'great', 'incredible', 'fantastic', 'awesome', 'perfect', 'excellent', 'insane', 'top', 'fast']
@@ -71,7 +70,7 @@ def analyze():
         return jsonify({"error": "Product name required"}), 400
     product_reviews = [r for r in SAMPLE_REVIEWS if product.lower() in r['product'].lower()]
     if not product_reviews:
-        return jsonify({"error": "No reviews found for this product"}), 404
+        return jsonify({"error": "No reviews found"}), 404
     results = []
     emotion_counts = {}
     sentiment_counts = {"positive": 0, "negative": 0, "neutral": 0}
@@ -137,33 +136,27 @@ def fake_detector():
     genuine_signals = []
     score = 50
     if len(review) < 20:
-        fake_signals.append("Too short — genuine reviews are usually longer")
+        fake_signals.append("Too short")
         score += 20
     if review.count('!') > 3:
-        fake_signals.append("Too many exclamation marks!!!")
+        fake_signals.append("Too many exclamation marks")
         score += 15
     upper_ratio = sum(1 for c in review if c.isupper()) / max(len(review), 1)
     if upper_ratio > 0.4:
-        fake_signals.append("Too many CAPITAL letters — looks spammy")
+        fake_signals.append("Too many CAPITAL letters")
         score += 15
-    generic_words = ['best product', 'must buy', 'highly recommend', 'love it', 'perfect', 'amazing quality', 'five star']
+    generic_words = ['best product', 'must buy', 'highly recommend', 'love it', 'amazing quality', 'five star']
     for word in generic_words:
         if word.lower() in review.lower():
-            fake_signals.append(f"Generic phrase detected: '{word}'")
+            fake_signals.append(f"Generic phrase: '{word}'")
             score += 10
-    if len(review.split()) < 5:
-        fake_signals.append("Very few words — lacks detail")
-        score += 15
-    specific_words = ['however', 'but', 'although', 'issue', 'problem', 'except', 'disappointed', 'could be better', 'not perfect']
+    specific_words = ['however', 'but', 'although', 'issue', 'problem', 'disappointed']
     for word in specific_words:
         if word.lower() in review.lower():
-            genuine_signals.append(f"Contains balanced opinion: '{word}'")
+            genuine_signals.append(f"Balanced opinion: '{word}'")
             score -= 15
     if len(review.split()) > 30:
-        genuine_signals.append("Detailed review — more likely genuine")
-        score -= 10
-    if len(review.split()) > 60:
-        genuine_signals.append("Very detailed — strong genuine signal")
+        genuine_signals.append("Detailed review")
         score -= 10
     score = max(0, min(100, score))
     if score >= 70:
