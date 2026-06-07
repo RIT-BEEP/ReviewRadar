@@ -78,7 +78,7 @@ function App() {
       <div style={{ padding: "32px 40px" }}>
 
         {/* Tabs */}
-        <div style={{ display: "flex", gap: "12px", marginBottom: "28px", flexWrap: "wrap" }}
+        <div style={{ display: "flex", gap: "12px", marginBottom: "28px", flexWrap: "wrap" }}>
           <button style={tabStyle("product")} onClick={() => { setActiveTab("product"); setData(null); setFakeData(null); setError(""); }}>🛍️ Product Search</button>
           <button style={tabStyle("bulk")} onClick={() => { setActiveTab("bulk"); setData(null); setFakeData(null); setError(""); }}>📋 Paste Any Reviews</button>
           <button style={tabStyle("fake")} onClick={() => { setActiveTab("fake"); setData(null); setFakeData(null); setError(""); }}>🕵️ Fake Review Detector</button>
